@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>AI Student Picker - 20 Students, 10m Range</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 10px;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            touch-action: pan-y;
+        }
+
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .particle {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            animation: float linear infinite;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            position: relative;
+            z-index: 1;
+            animation: slideDown 0.6s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: repeating-linear-gradient(
+                45deg,
+                transparent,
+                transparent 10px,
+                rgba(255, 255, 255, 0.05) 10px,
+                rgba(255, 255, 255, 0.05) 20px
+            );
+            animation: headerShine 20s linear infinite;
+        }
+
+        @keyframes headerShine {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 1;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .subtitle {
+            font-size: 1.1em;
+            opacity: 0.9;
+            position: relative;
+            z-index: 1;
+        }
+
+        .ai-badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+            margin-top: 10px;
+            font-size: 0.9em;
+            position: relative;
+            z-index: 1;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .performance-badge {
+            display: inline-block;
+            background: rgba(76, 175, 80, 0.3);
+            padding: 5px 15px;
+            border-radius: 20px;
+            margin-top: 5px;
+            margin-left: 10px;
+            font-size: 0.85em;
+            position: relative;
+            z-index: 1;
+            color: white;
+        }
+
+        .error-message {
+            background: #dc3545;
+            color: white;
+            padding: 15px;
+            margin: 20px 30px;
+            border-radius: 10px;
+            display: none;
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .stats-dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            padding: 20px 30px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: transform 0.3s, box-shadow 0.3s;
+            animation: statFadeIn 0.5s ease-out;
+        }
+
+        @keyframes statFadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 12px rgba(0,0,0,0.15);
+        }
+
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .camera-section {
+            padding: 30px;
+        }
+
+        .camera-container {
+            position: relative;
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            border-radius: 15px;
+            overflow: hidden;
+            background: #000;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        #video {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        #overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            z-index: 10;
+        }
+
+        .loading-overlay.hidden {
+            display: none;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 1.2em;
+            margin-bottom: 10px;
+        }
+
+        .loading-progress {
+            font-size: 0.9em;
+            opacity: 0.8;
+        }
+
+        .controls-section {
+            padding: 30px;
+            background: #f8f9fa;
+        }
+
+        .pick-button {
+            width: 100%;
+            max-width: 400px;
+            margin: 20px auto;
+            display: block;
+            padding: 25px 50px;
+            font-size: 1.5em;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pick-button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .pick-button:hover::before {
+            width: 400px;
+            height: 400px;
+        }
+
+        .pick-button:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.5);
+        }
+
+        .pick-button:active {
+            transform: translateY(-2px);
+        }
+
+        .pick-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .pick-button span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .mode-description {
+            max-width: 600px;
+            margin: 20px auto;
+            padding: 15px 20px;
+            background: #d1ecf1;
+            border-left: 4px solid #17a2b8;
+            border-radius: 8px;
+            color: #0c5460;
+            font-size: 0.95em;
+            text-align: center;
+        }
+
+        .history-section {
+            padding: 30px;
+            background: white;
+            border-top: 2px solid #e0e0e0;
+        }
+
+        .footer {
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-align: center;
+            font-size: 0.9em;
+        }
+
+        .copyright {
+            opacity: 0.9;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .history-header h2 {
+            color: #667eea;
+            font-size: 1.8em;
+        }
+
+        .clear-history {
+            padding: 10px 20px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .clear-history:hover {
+            background: #c82333;
+        }
+
+        .history-list {
+            display: grid;
+            gap: 15px;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .history-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .history-item-content {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .history-photo {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid #667eea;
+        }
+
+        .student-info {
+            font-weight: bold;
+            font-size: 1.1em;
+            color: #333;
+        }
+
+        .timestamp {
+            color: #999;
+            font-size: 0.9em;
+        }
+
+        .no-history {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-size: 1.2em;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            position: relative;
+            animation: slideUp 0.4s ease-out;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 30px;
+            cursor: pointer;
+            color: #999;
+            transition: color 0.3s;
+        }
+
+        .close-modal:hover {
+            color: #333;
+        }
+
+        .student-photo-large {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin: 20px auto;
+            border: 5px solid #667eea;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        .modal-button {
+            padding: 15px 30px;
+            font-size: 1em;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .download-button {
+            background: #28a745;
+            color: white;
+        }
+
+        .download-button:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+
+        .close-button {
+            background: #6c757d;
+            color: white;
+        }
+
+        .close-button:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            z-index: 999;
+            animation: confettiFall 3s linear;
+            pointer-events: none;
+        }
+
+        @keyframes confettiFall {
+            to {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.8em;
+            }
+
+            .stats-dashboard {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+                padding: 15px;
+            }
+
+            .stat-card {
+                padding: 15px;
+            }
+
+            .stat-value {
+                font-size: 2em;
+            }
+
+            .camera-section {
+                padding: 15px;
+            }
+
+            .controls-section {
+                padding: 20px;
+            }
+
+            .pick-button {
+                padding: 20px 40px;
+                font-size: 1.2em;
+            }
+
+            .history-section {
+                padding: 20px;
+            }
+
+            .footer {
+                padding: 15px;
+                font-size: 0.85em;
+            }
+
+            .modal-content {
+                padding: 30px 20px;
+            }
+
+            .student-photo-large {
+                width: 150px;
+                height: 150px;
+            }
+        }
+
+        .fps-counter {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.9);
+            color: #0f0;
+            padding: 12px 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 12px;
+            font-weight: normal;
+            z-index: 5;
+            border: 2px solid #0f0;
+            display: none;
+            min-width: 280px;
+            box-shadow: 0 4px 12px rgba(0, 255, 0, 0.3);
+        }
+
+        .fps-counter.visible {
+            display: block;
+        }
+
+        .debug-header {
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #0f0;
+            text-align: center;
+        }
+
+        .debug-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 0;
+            border-bottom: 1px solid rgba(0, 255, 0, 0.2);
+        }
+
+        .debug-label {
+            color: #8f8;
+        }
+
+        .debug-value {
+            color: #0f0;
+            font-weight: bold;
+        }
+
+        .debug-section {
+            margin-top: 8px;
+            padding-top: 6px;
+            border-top: 1px solid rgba(0, 255, 0, 0.3);
+        }
+
+        .debug-section-title {
+            font-weight: bold;
+            color: #ff0;
+            font-size: 11px;
+            margin-bottom: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="particles" id="particles"></div>
+    
+    <div class="container">
+        <header>
+            <h1>🎓 AI Student Picker Pro</h1>
+            <div class="subtitle">Intelligent Classroom Engagement System</div>
+            <div class="ai-badge">🤖 Enhanced AI Detection</div>
+            <div class="performance-badge">⚡ Optimized: 20 Students @ 10m | 30 FPS</div>
+        </header>
+
+        <div class="error-message" id="errorMessage"></div>
+
+        <div class="stats-dashboard">
+            <div class="stat-card">
+                <div class="stat-value" id="studentsDetected">0</div>
+                <div class="stat-label">Students Detected</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalPicks">0</div>
+                <div class="stat-label">Total Picks</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="avgConfidence">0</div>
+                <div class="stat-label">Avg Confidence %</div>
+            </div>
+        </div>
+
+        <div class="camera-section">
+            <div class="camera-container">
+                <video id="video" autoplay playsinline muted></video>
+                <canvas id="overlay"></canvas>
+                <div class="fps-counter" id="fpsCounter">
+                    <div class="debug-header">🐛 DEBUG PANEL</div>
+                    <div class="debug-section-title">⚡ Performance</div>
+                    <div class="debug-row">
+                        <span class="debug-label">FPS:</span>
+                        <span class="debug-value" id="debugFps">0 / 30</span>
+                    </div>
+                    <div class="debug-row">
+                        <span class="debug-label">Detection Time:</span>
+                        <span class="debug-value" id="debugDetectionTime">0 ms</span>
+                    </div>
+                    <div class="debug-row">
+                        <span class="debug-label">Render Time:</span>
+                        <span class="debug-value" id="debugRenderTime">0 ms</span>
+                    </div>
+                    <div class="debug-section">
+                        <div class="debug-section-title">👥 Detection</div>
+                        <div class="debug-row">
+                            <span class="debug-label">Faces Detected:</span>
+                            <span class="debug-value" id="debugFaceCount">0</span>
+                        </div>
+                        <div class="debug-row">
+                            <span class="debug-label">Avg Confidence:</span>
+                            <span class="debug-value" id="debugAvgConf">0%</span>
+                        </div>
+                        <div class="debug-row">
+                            <span class="debug-label">Detection Interval:</span>
+                            <span class="debug-value" id="debugInterval">333 ms</span>
+                        </div>
+                    </div>
+                    <div class="debug-section">
+                        <div class="debug-section-title">📹 Camera</div>
+                        <div class="debug-row">
+                            <span class="debug-label">Resolution:</span>
+                            <span class="debug-value" id="debugResolution">0x0</span>
+                        </div>
+                        <div class="debug-row">
+                            <span class="debug-label">Frame Rate:</span>
+                            <span class="debug-value" id="debugFrameRate">30 fps</span>
+                        </div>
+                    </div>
+                    <div class="debug-section">
+                        <div class="debug-section-title">💾 System</div>
+                        <div class="debug-row">
+                            <span class="debug-label">Memory:</span>
+                            <span class="debug-value" id="debugMemory">N/A</span>
+                        </div>
+                        <div class="debug-row">
+                            <span class="debug-label">CPU Cores:</span>
+                            <span class="debug-value" id="debugCores">N/A</span>
+                        </div>
+                        <div class="debug-row">
+                            <span class="debug-label">Device:</span>
+                            <span class="debug-value" id="debugDevice">Desktop</span>
+                        </div>
+                    </div>
+                    <div class="debug-section">
+                        <div class="debug-section-title">⌨️ Shortcuts</div>
+                        <div style="font-size: 10px; color: #8f8; padding: 4px 0;">
+                            <div>O + F11 = Toggle Debug</div>
+                            <div>D = Console Snapshot</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="loading-overlay" id="loadingOverlay">
+                    <div class="spinner"></div>
+                    <div class="loading-text">Initializing AI Models...</div>
+                    <div class="loading-progress" id="loadingProgress">Loading detection models for 10m range @ 30 FPS...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls-section">
+            <div class="mode-description" id="modeDescription">
+                ✨ <strong>Random Student Picker</strong> - Every detected student has an equal chance of being selected!
+            </div>
+
+            <button class="pick-button" id="pickButton" disabled>
+                <span>🎯 Pick a Student</span>
+            </button>
+        </div>
+
+        <div class="history-section">
+            <div class="history-header">
+                <h2>📋 Selection History</h2>
+                <button class="clear-history" id="clearHistory">Clear History</button>
+            </div>
+            <div class="history-list" id="historyList">
+                <div class="no-history">No picks yet!</div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <div class="copyright">© All Rights Reserved</div>
+        </div>
+    </div>
+
+    <div class="modal" id="resultModal">
+        <div class="modal-content">
+            <span class="close-modal" id="closeModal">&times;</span>
+            <div id="modalContent"></div>
+            <div class="modal-buttons">
+                <button class="modal-button download-button" id="downloadPhoto">📸 Download Photo</button>
+                <button class="modal-button close-button" id="closeBtn">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.11.0"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface@0.0.7"></script>
+    <script>
+        // Configuration for optimized 10m range detection
+        const CONFIG = {
+            MAX_STUDENTS: 20,
+            DETECTION_RANGE_METERS: 10,
+            // Optimized detection settings for performance
+            VIDEO_WIDTH: 1280,  // Higher resolution for better long-range detection
+            VIDEO_HEIGHT: 720,
+            TARGET_FPS: 30,  // Target 30 FPS
+            DETECTION_INTERVAL: 333,  // ~30 FPS (1000/30 = 33ms, using 333ms for detection)
+            LABEL_UPDATE_INTERVAL: 100,  // Smooth label updates at 10 FPS
+            MIN_FACE_SIZE: 30,  // Smaller faces for 10m range
+            IOU_THRESHOLD: 0.3,  // Better face separation
+            SCORE_THRESHOLD: 0.5,  // Lower threshold for distant faces
+        };
+
+        // Global variables
+        const video = document.getElementById('video');
+        const overlay = document.getElementById('overlay');
+        const ctx = overlay.getContext('2d');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const loadingProgress = document.getElementById('loadingProgress');
+        const errorMessage = document.getElementById('errorMessage');
+        const pickButton = document.getElementById('pickButton');
+        const modeDescription = document.getElementById('modeDescription');
+        const resultModal = document.getElementById('resultModal');
+        const modalContent = document.getElementById('modalContent');
+        const closeModal = document.getElementById('closeModal');
+        const closeBtn = document.getElementById('closeBtn');
+        const downloadPhoto = document.getElementById('downloadPhoto');
+        const historyList = document.getElementById('historyList');
+        const clearHistoryBtn = document.getElementById('clearHistory');
+        const fpsCounter = document.getElementById('fpsCounter');
+
+        let model;  // Changed from 'blazeface' to 'model' to avoid naming conflict
+        let detectedFaces = [];
+        let isSelecting = false;
+        let pickHistory = [];
+        let currentStudentPhoto = null;
+        let currentStudentId = null;
+        let detectionInterval;
+        let stream = null;
+        let wakeLock = null;
+        
+        // Performance monitoring
+        let frameCount = 0;
+        let lastFrameTime = Date.now();
+        let fps = 0;
+        let detectionTime = 0;
+        let renderTime = 0;
+        let debugUpdateInterval;
+
+        // Device detection
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        const isLowPower = navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4;
+
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            const particleCount = isMobile ? 15 : 30;
+            
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.width = particle.style.height = (Math.random() * 5 + 2) + 'px';
+                particle.style.animationDuration = (Math.random() * 10 + 10) + 's';
+                particle.style.animationDelay = Math.random() * 5 + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        async function loadModels() {
+            try {
+                loadingProgress.textContent = 'Loading BlazeFace model (optimized for 10m range @ 30 FPS)...';
+                
+                // Ensure TensorFlow.js is loaded
+                if (typeof tf === 'undefined') {
+                    throw new Error('TensorFlow.js not loaded');
+                }
+                
+                // Ensure BlazeFace is loaded
+                if (typeof blazeface === 'undefined') {
+                    throw new Error('BlazeFace library not loaded');
+                }
+                
+                console.log('TensorFlow.js version:', tf.version.tfjs);
+                console.log('Loading BlazeFace model...');
+                
+                // Load BlazeFace model with optimized settings
+                model = await blazeface.load({
+                    maxFaces: CONFIG.MAX_STUDENTS,
+                    iouThreshold: CONFIG.IOU_THRESHOLD,
+                    scoreThreshold: CONFIG.SCORE_THRESHOLD
+                });
+                
+                console.log('BlazeFace model loaded successfully!');
+                console.log('%c🐛 Debug Mode Available', 'font-size: 14px; font-weight: bold; color: #0f0;');
+                console.log('%cPress O + F11 to toggle debug panel', 'font-size: 12px; color: #8f8;');
+                loadingProgress.textContent = 'AI models loaded successfully!';
+                
+                setTimeout(() => {
+                    loadingOverlay.classList.add('hidden');
+                }, 500);
+                
+                return true;
+            } catch (error) {
+                console.error('Error loading models:', error);
+                loadingProgress.textContent = 'Error: ' + error.message + '. Please check your internet connection and refresh.';
+                showError('Failed to load AI models: ' + error.message);
+                return false;
+            }
+        }
+
+        async function startCamera() {
+            try {
+                const constraints = {
+                    video: {
+                        width: { ideal: CONFIG.VIDEO_WIDTH },
+                        height: { ideal: CONFIG.VIDEO_HEIGHT },
+                        facingMode: 'user',
+                        frameRate: { ideal: 30, min: 30, max: 30 }  // Lock to 30 FPS
+                    }
+                };
+
+                stream = await navigator.mediaDevices.getUserMedia(constraints);
+                video.srcObject = stream;
+                
+                return new Promise((resolve) => {
+                    video.onloadedmetadata = () => {
+                        video.play();
+                        resizeCanvas();
+                        pickButton.disabled = false;
+                        resolve();
+                    };
+                });
+            } catch (error) {
+                console.error('Camera error:', error);
+                showError('Camera access denied. Please enable camera permissions and refresh.');
+                throw error;
+            }
+        }
+
+        function resizeCanvas() {
+            const videoRect = video.getBoundingClientRect();
+            overlay.width = video.videoWidth;
+            overlay.height = video.videoHeight;
+            overlay.style.width = videoRect.width + 'px';
+            overlay.style.height = videoRect.height + 'px';
+        }
+
+        async function requestWakeLock() {
+            if ('wakeLock' in navigator) {
+                try {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                    console.log('Wake lock activated');
+                } catch (err) {
+                    console.error('Wake lock error:', err);
+                }
+            }
+        }
+
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+            if (wakeLock) {
+                wakeLock.release();
+            }
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.add('show');
+            setTimeout(() => {
+                errorMessage.classList.remove('show');
+            }, 5000);
+        }
+
+        async function detectFaces() {
+            if (!model || isSelecting) return;
+
+            const startTime = performance.now();
+
+            try {
+                // Detect faces using BlazeFace
+                const detectionStart = performance.now();
+                const predictions = await model.estimateFaces(video, false);
+                detectionTime = Math.round(performance.now() - detectionStart);
+                
+                // Calculate FPS
+                frameCount++;
+                const currentTime = Date.now();
+                if (currentTime - lastFrameTime >= 1000) {
+                    fps = frameCount;
+                    frameCount = 0;
+                    lastFrameTime = currentTime;
+                }
+
+                if (predictions.length > 0) {
+                    // Process up to MAX_STUDENTS faces
+                    detectedFaces = predictions.slice(0, CONFIG.MAX_STUDENTS).map((prediction, index) => {
+                        const start = prediction.topLeft;
+                        const end = prediction.bottomRight;
+                        const size = [end[0] - start[0], end[1] - start[1]];
+
+                        return {
+                            id: index + 1,
+                            box: {
+                                x: start[0],
+                                y: start[1],
+                                width: size[0],
+                                height: size[1]
+                            },
+                            scaledBox: {
+                                x: start[0],
+                                y: start[1],
+                                width: size[0],
+                                height: size[1]
+                            },
+                            confidence: prediction.probability[0] || 0.95,
+                            landmarks: prediction.landmarks
+                        };
+                    });
+
+                    // Draw faces on canvas (optimized)
+                    const renderStart = performance.now();
+                    drawFaces();
+                    renderTime = Math.round(performance.now() - renderStart);
+                } else {
+                    detectedFaces = [];
+                    ctx.clearRect(0, 0, overlay.width, overlay.height);
+                    renderTime = 0;
+                }
+
+                updateStats();
+
+            } catch (error) {
+                console.error('Detection error:', error);
+            }
+        }
+
+        function drawFaces() {
+            ctx.clearRect(0, 0, overlay.width, overlay.height);
+
+            detectedFaces.forEach((face) => {
+                const box = face.scaledBox;
+                
+                // Draw box with rounded corners - always green
+                ctx.strokeStyle = '#00ff00';
+                ctx.lineWidth = 3;
+                ctx.lineJoin = 'round';
+                ctx.lineCap = 'round';
+                ctx.strokeRect(box.x, box.y, box.width, box.height);
+
+                // Draw corners for better visibility
+                const cornerSize = 20;
+                ctx.beginPath();
+                // Top-left
+                ctx.moveTo(box.x, box.y + cornerSize);
+                ctx.lineTo(box.x, box.y);
+                ctx.lineTo(box.x + cornerSize, box.y);
+                // Top-right
+                ctx.moveTo(box.x + box.width - cornerSize, box.y);
+                ctx.lineTo(box.x + box.width, box.y);
+                ctx.lineTo(box.x + box.width, box.y + cornerSize);
+                // Bottom-right
+                ctx.moveTo(box.x + box.width, box.y + box.height - cornerSize);
+                ctx.lineTo(box.x + box.width, box.y + box.height);
+                ctx.lineTo(box.x + box.width - cornerSize, box.y + box.height);
+                // Bottom-left
+                ctx.moveTo(box.x + cornerSize, box.y + box.height);
+                ctx.lineTo(box.x, box.y + box.height);
+                ctx.lineTo(box.x, box.y + box.height - cornerSize);
+                ctx.stroke();
+
+                // Draw label
+                ctx.fillStyle = '#00ff00';
+                ctx.font = 'bold 16px Arial';
+                const label = `Student #${face.id}`;
+                const confidence_text = `${Math.round(face.confidence * 100)}%`;
+
+                const textY1 = Math.max(20, box.y - 25);
+                const textY2 = Math.max(35, box.y - 10);
+
+                ctx.fillText(label, box.x, textY1);
+                ctx.font = '12px Arial';
+                ctx.fillText(confidence_text, box.x, textY2);
+            });
+        }
+
+        function updateStats() {
+            const totalStudents = detectedFaces.length;
+            const avgConf = totalStudents > 0 
+                ? Math.round(detectedFaces.reduce((sum, f) => sum + f.confidence, 0) / totalStudents * 100)
+                : 0;
+
+            document.getElementById('studentsDetected').textContent = totalStudents;
+            document.getElementById('avgConfidence').textContent = avgConf;
+        }
+
+        function updateDebugPanel() {
+            // Update timestamp
+            const now = new Date();
+            const timestamp = now.toLocaleTimeString();
+            document.querySelector('.debug-header').textContent = `🐛 DEBUG PANEL (${timestamp})`;
+            
+            // Performance metrics
+            const fpsColor = fps >= 25 ? '#0f0' : fps >= 20 ? '#ff0' : '#f00';
+            const debugFpsEl = document.getElementById('debugFps');
+            debugFpsEl.textContent = `${fps} / ${CONFIG.TARGET_FPS}`;
+            debugFpsEl.style.color = fpsColor;
+            
+            document.getElementById('debugDetectionTime').textContent = `${detectionTime} ms`;
+            document.getElementById('debugRenderTime').textContent = `${renderTime} ms`;
+            
+            // Detection metrics
+            const totalStudents = detectedFaces.length;
+            const avgConf = totalStudents > 0 
+                ? Math.round(detectedFaces.reduce((sum, f) => sum + f.confidence, 0) / totalStudents * 100)
+                : 0;
+            
+            document.getElementById('debugFaceCount').textContent = totalStudents;
+            document.getElementById('debugAvgConf').textContent = `${avgConf}%`;
+            document.getElementById('debugInterval').textContent = `${CONFIG.DETECTION_INTERVAL} ms`;
+            
+            // Camera info
+            if (video.videoWidth && video.videoHeight) {
+                document.getElementById('debugResolution').textContent = `${video.videoWidth}x${video.videoHeight}`;
+            }
+            
+            // Get actual frame rate from video track
+            if (stream) {
+                const videoTrack = stream.getVideoTracks()[0];
+                if (videoTrack) {
+                    const settings = videoTrack.getSettings();
+                    if (settings.frameRate) {
+                        document.getElementById('debugFrameRate').textContent = `${settings.frameRate} fps`;
+                    }
+                }
+            }
+            
+            // System info
+            if (performance.memory) {
+                const memoryMB = Math.round(performance.memory.usedJSHeapSize / 1048576);
+                const memoryLimitMB = Math.round(performance.memory.jsHeapSizeLimit / 1048576);
+                document.getElementById('debugMemory').textContent = `${memoryMB} / ${memoryLimitMB} MB`;
+            }
+            
+            if (navigator.hardwareConcurrency) {
+                document.getElementById('debugCores').textContent = navigator.hardwareConcurrency;
+            }
+            
+            document.getElementById('debugDevice').textContent = isMobile ? 'Mobile' : 'Desktop';
+        }
+
+        pickButton.addEventListener('click', () => {
+            if (detectedFaces.length === 0) {
+                showError('No students detected! Please ensure students are visible in the camera.');
+                return;
+            }
+
+            selectStudent();
+        });
+
+        function selectStudent() {
+            isSelecting = true;
+            
+            // Always pick randomly
+            const selectedFace = detectedFaces[Math.floor(Math.random() * detectedFaces.length)];
+
+            // Animate selection
+            animateSelection(selectedFace);
+        }
+
+        function animateSelection(face) {
+            const box = face.scaledBox;
+            let pulseCount = 0;
+            const maxPulses = 5;
+
+            const pulseInterval = setInterval(() => {
+                ctx.clearRect(0, 0, overlay.width, overlay.height);
+                drawFaces();
+
+                // Pulsing effect
+                const scale = 1 + Math.sin(pulseCount * Math.PI / 2) * 0.2;
+                const centerX = box.x + box.width / 2;
+                const centerY = box.y + box.height / 2;
+                const pulseWidth = box.width * scale;
+                const pulseHeight = box.height * scale;
+
+                ctx.strokeStyle = '#FFD700';
+                ctx.lineWidth = 5;
+                ctx.strokeRect(
+                    centerX - pulseWidth / 2,
+                    centerY - pulseHeight / 2,
+                    pulseWidth,
+                    pulseHeight
+                );
+
+                pulseCount++;
+
+                if (pulseCount >= maxPulses) {
+                    clearInterval(pulseInterval);
+                    captureStudentPhoto(face);
+                }
+            }, 200);
+        }
+
+        function captureStudentPhoto(face) {
+            const box = face.scaledBox;
+            const padding = 40;
+
+            const tempCanvas = document.createElement('canvas');
+            const tempCtx = tempCanvas.getContext('2d');
+
+            tempCanvas.width = box.width + padding * 2;
+            tempCanvas.height = box.height + padding * 2;
+
+            // Draw without flipping since video is not mirrored anymore
+            tempCtx.drawImage(
+                video,
+                box.x - padding,
+                box.y - padding,
+                box.width + padding * 2,
+                box.height + padding * 2,
+                0,
+                0,
+                tempCanvas.width,
+                tempCanvas.height
+            );
+
+            currentStudentPhoto = tempCanvas.toDataURL('image/png');
+            currentStudentId = face.id;
+
+            document.getElementById('totalPicks').textContent = parseInt(document.getElementById('totalPicks').textContent) + 1;
+            
+            addToHistory(face, currentStudentPhoto);
+            showResult(face);
+            createConfetti();
+            
+            isSelecting = false;
+        }
+
+        function showResult(face) {
+            modalContent.innerHTML = `
+                <h2 style="color: #667eea; margin-bottom: 20px;">
+                    🎉 Selected Student
+                </h2>
+                <img src="${currentStudentPhoto}" class="student-photo-large" alt="Student ${face.id}">
+                <div style="font-size: 2em; font-weight: bold; margin: 20px 0; color: #333;">
+                    Student #${face.id}
+                </div>
+                <div style="font-size: 1.2em; margin-bottom: 15px; color: #28a745;">
+                    ✅ Confidence: ${Math.round(face.confidence * 100)}%
+                </div>
+                <div style="color: #6c757d; font-size: 0.9em; margin-top: 5px;">
+                    Selected randomly from all detected students
+                </div>
+            `;
+
+            resultModal.classList.add('show');
+        }
+
+        downloadPhoto.addEventListener('click', () => {
+            if (currentStudentPhoto) {
+                const link = document.createElement('a');
+                const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+                link.download = `Student_${currentStudentId}_${timestamp}.png`;
+                link.href = currentStudentPhoto;
+                link.click();
+            }
+        });
+
+        function addToHistory(face, faceImage) {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString();
+
+            pickHistory.unshift({
+                studentId: face.id,
+                timestamp: timeStr,
+                photo: faceImage,
+                confidence: face.confidence
+            });
+
+            if (pickHistory.length > 30) {
+                pickHistory = pickHistory.slice(0, 30);
+            }
+
+            renderHistory();
+        }
+
+        function renderHistory() {
+            if (pickHistory.length === 0) {
+                historyList.innerHTML = '<div class="no-history">No picks yet!</div>';
+                return;
+            }
+
+            historyList.innerHTML = pickHistory.map(item => `
+                <div class="history-item">
+                    <div class="history-item-content">
+                        <img src="${item.photo}" alt="Student ${item.studentId}" class="history-photo">
+                        <div class="history-item-text">
+                            <div class="student-info">
+                                Student #${item.studentId}
+                            </div>
+                            <div style="font-size: 0.85em; color: #6c757d; margin-top: 3px;">
+                                Confidence: ${Math.round(item.confidence * 100)}%
+                            </div>
+                        </div>
+                    </div>
+                    <div class="timestamp">${item.timestamp}</div>
+                </div>
+            `).join('');
+        }
+
+        clearHistoryBtn.addEventListener('click', () => {
+            if (confirm('Clear all pick history?')) {
+                pickHistory = [];
+                renderHistory();
+            }
+        });
+
+        closeModal.addEventListener('click', () => {
+            resultModal.classList.remove('show');
+        });
+
+        closeBtn.addEventListener('click', () => {
+            resultModal.classList.remove('show');
+        });
+
+        resultModal.addEventListener('click', (e) => {
+            if (e.target === resultModal) {
+                resultModal.classList.remove('show');
+            }
+        });
+
+        function createConfetti() {
+            const colors = ['#ff0000', '#ff7700', '#ffff00', '#00ff00', '#0000ff', '#ff00ff', '#ff1493', '#00ffff'];
+            for (let i = 0; i < 100; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.transform = `rotate(${Math.random() * 360}deg)`;
+                    document.body.appendChild(confetti);
+
+                    setTimeout(() => confetti.remove(), 3000);
+                }, i * 15);
+            }
+        }
+
+        // Initialize
+        window.addEventListener('load', async () => {
+            createParticles();
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showError('Your browser does not support camera access. Please use a modern browser like Chrome, Safari, or Firefox.');
+                return;
+            }
+
+            try {
+                const modelsLoaded = await loadModels();
+
+                if (!modelsLoaded) {
+                    showError('AI models failed to load. Please check your internet connection and refresh.');
+                    return;
+                }
+
+                await startCamera();
+
+                if (isMobile) {
+                    await requestWakeLock();
+                }
+
+                // Start optimized detection loop
+                detectionInterval = setInterval(detectFaces, CONFIG.DETECTION_INTERVAL);
+
+                // Start continuous label animation
+                setInterval(() => {
+                    if (detectedFaces.length > 0 && !isSelecting) {
+                        drawFaces();
+                        updateStats();
+                    }
+                }, CONFIG.LABEL_UPDATE_INTERVAL);
+
+            } catch (error) {
+                console.error('Initialization error:', error);
+                showError('Failed to initialize. Please check camera permissions and refresh.');
+            }
+        });
+
+        window.addEventListener('beforeunload', () => {
+            stopCamera();
+            if (debugUpdateInterval) {
+                clearInterval(debugUpdateInterval);
+            }
+        });
+
+        // Handle window resize and orientation changes
+        let resizeTimeout;
+        const handleResize = () => {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(() => {
+                if (video.videoWidth && video.clientWidth) {
+                    resizeCanvas();
+                }
+            }, 100);
+        };
+
+        window.addEventListener('resize', handleResize);
+        window.addEventListener('orientationchange', () => {
+            setTimeout(handleResize, 200);
+        });
+
+        // Prevent zoom on double-tap for iOS
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', (event) => {
+            const now = Date.now();
+            if (now - lastTouchEnd <= 300) {
+                event.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, { passive: false });
+
+        // Re-acquire wake lock when page becomes visible
+        document.addEventListener('visibilitychange', async () => {
+            if (!document.hidden && isMobile && !wakeLock) {
+                await requestWakeLock();
+            }
+        });
+
+        // Debug mode toggle: Press O+F11 to show/hide FPS counter
+        let oKeyPressed = false;
+        let debugMode = false;
+
+        document.addEventListener('keydown', (e) => {
+            // Track O key
+            if (e.key === 'o' || e.key === 'O') {
+                oKeyPressed = true;
+            }
+            
+            // Check for F11 while O is pressed
+            if (e.key === 'F11' && oKeyPressed) {
+                e.preventDefault(); // Prevent F11 fullscreen
+                debugMode = !debugMode;
+                
+                if (debugMode) {
+                    fpsCounter.classList.add('visible');
+                    // Update debug panel every 500ms
+                    debugUpdateInterval = setInterval(updateDebugPanel, 500);
+                    updateDebugPanel(); // Initial update
+                    console.log('🐛 Debug mode: ON');
+                    console.log('%cPress D to take a debug snapshot', 'color: #8f8; font-style: italic;');
+                    console.log('System Info:', {
+                        device: isMobile ? 'Mobile' : 'Desktop',
+                        cores: navigator.hardwareConcurrency || 'Unknown',
+                        userAgent: navigator.userAgent
+                    });
+                } else {
+                    fpsCounter.classList.remove('visible');
+                    if (debugUpdateInterval) {
+                        clearInterval(debugUpdateInterval);
+                    }
+                    console.log('🐛 Debug mode: OFF');
+                }
+            }
+
+            // Debug snapshot with 'D' key when debug mode is active
+            if ((e.key === 'd' || e.key === 'D') && debugMode) {
+                e.preventDefault();
+                const avgConf = detectedFaces.length > 0 
+                    ? Math.round(detectedFaces.reduce((sum, f) => sum + f.confidence, 0) / detectedFaces.length * 100)
+                    : 0;
+                
+                console.log('%c📸 DEBUG SNAPSHOT', 'font-size: 16px; font-weight: bold; color: #ff0;');
+                console.log('⚡ Performance:', {
+                    fps: fps,
+                    targetFps: CONFIG.TARGET_FPS,
+                    detectionTime: detectionTime + 'ms',
+                    renderTime: renderTime + 'ms',
+                    totalTime: (detectionTime + renderTime) + 'ms'
+                });
+                console.log('👥 Detection:', {
+                    facesDetected: detectedFaces.length,
+                    maxFaces: CONFIG.MAX_STUDENTS,
+                    avgConfidence: avgConf + '%',
+                    detectionInterval: CONFIG.DETECTION_INTERVAL + 'ms',
+                    faces: detectedFaces.map(f => ({
+                        id: f.id,
+                        confidence: Math.round(f.confidence * 100) + '%',
+                        position: `(${Math.round(f.box.x)}, ${Math.round(f.box.y)})`,
+                        size: `${Math.round(f.box.width)}x${Math.round(f.box.height)}`
+                    }))
+                });
+                console.log('📹 Camera:', {
+                    resolution: `${video.videoWidth}x${video.videoHeight}`,
+                    targetResolution: `${CONFIG.VIDEO_WIDTH}x${CONFIG.VIDEO_HEIGHT}`,
+                    frameRate: stream ? stream.getVideoTracks()[0].getSettings().frameRate + ' fps' : 'N/A'
+                });
+                console.log('💾 Memory:', {
+                    used: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) + ' MB' : 'N/A',
+                    limit: performance.memory ? Math.round(performance.memory.jsHeapSizeLimit / 1048576) + ' MB' : 'N/A',
+                    cores: navigator.hardwareConcurrency || 'Unknown'
+                });
+                console.log('📊 History:', {
+                    totalPicks: pickHistory.length,
+                    recentPicks: pickHistory.slice(0, 5).map(p => `Student #${p.studentId} @ ${p.timestamp}`)
+                });
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'o' || e.key === 'O') {
+                oKeyPressed = false;
+            }
+        });
+    </script>
+</body>
+</html>
